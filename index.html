@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MOK · Cobros — Plataforma de cobros recurrentes</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.6/babel.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+:root{
+  --ink:#0E1F24; --ink2:#16323C; --canvas:#EDEFEC; --card:#FFFFFF;
+  --emerald:#12805C; --emerald-br:#1FB27A; --amber:#D9942B; --red:#D64550;
+  --muted:#657A80; --line:#DCE0DD; --line-ink:rgba(255,255,255,.09);
+  --display:'Bricolage Grotesque',system-ui,sans-serif;
+  --body:'Inter',system-ui,sans-serif; --mono:'IBM Plex Mono',monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+.mok{font-family:var(--body);color:var(--ink);background:var(--canvas);min-height:100vh;display:flex;-webkit-font-smoothing:antialiased}
+.mok button{font-family:inherit;cursor:pointer}
+.sb{width:236px;background:var(--ink);color:#DCE7E6;flex-shrink:0;display:flex;flex-direction:column;padding:22px 16px;gap:4px}
+.brand{display:flex;align-items:baseline;gap:8px;padding:4px 8px 20px;border-bottom:1px solid var(--line-ink);margin-bottom:14px}
+.brand b{font-family:var(--display);font-weight:800;font-size:22px;color:#fff;letter-spacing:-.02em}
+.brand span{font-size:11px;color:var(--emerald-br);font-weight:600;letter-spacing:.04em}
+.navi{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:9px;font-size:13.5px;font-weight:500;color:#A9BEBD;background:none;border:none;width:100%;text-align:left;transition:background .15s,color .15s}
+.navi:hover{background:rgba(255,255,255,.05);color:#fff}
+.navi.on{background:var(--emerald);color:#fff;font-weight:600}
+.navi .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.55}
+.sb-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--line-ink);font-size:11px;color:#6E8887;line-height:1.5}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:64px;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 26px;gap:16px;flex-wrap:wrap}
+.top h1{font-family:var(--display);font-size:19px;font-weight:700;letter-spacing:-.01em;margin:0}
+.top .sub{font-size:12px;color:var(--muted);margin-top:1px}
+.proc{display:flex;align-items:center;gap:8px}
+.proc-lbl{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.proc-btns{display:flex;background:var(--canvas);border:1px solid var(--line);border-radius:10px;padding:3px}
+.proc-btns button{border:none;background:none;padding:6px 11px;border-radius:7px;font-size:12.5px;font-weight:600;color:var(--muted);transition:all .15s}
+.proc-btns button.on{background:var(--ink);color:#fff}
+.body{padding:26px;overflow-y:auto}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.stat .k{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.02em;display:flex;align-items:center;gap:6px}
+.stat .v{font-family:var(--display);font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:8px;line-height:1}
+.stat .v small{font-size:16px;font-weight:600;color:var(--muted)}
+.stat .d{font-size:11.5px;margin-top:7px;font-weight:600}
+.up{color:var(--emerald)} .down{color:var(--red)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin-bottom:18px}
+.panel-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.panel-h h2{font-family:var(--display);font-size:16px;font-weight:700;margin:0}
+.panel-h .hint{font-size:12px;color:var(--muted)}
+.rail{position:relative;padding:26px 4px 10px}
+.rail-track{position:relative;height:2px;background:var(--line);border-radius:2px}
+.tick{position:absolute;top:-5px;width:2px;height:12px;background:var(--line);transform:translateX(-50%)}
+.tick.fired{background:var(--emerald)}
+.tick-lbl{position:absolute;top:16px;font-size:10px;color:var(--muted);transform:translateX(-50%);white-space:nowrap;font-weight:600}
+.pulse{position:absolute;top:50%;width:13px;height:13px;border-radius:50%;background:var(--emerald-br);transform:translate(-50%,-50%);box-shadow:0 0 0 0 rgba(31,178,122,.5)}
+.rail-cap{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:34px}
+.rail-cap b{color:var(--ink);font-family:var(--mono);font-weight:600}
+@keyframes beat{0%{box-shadow:0 0 0 0 rgba(31,178,122,.5)}70%{box-shadow:0 0 0 12px rgba(31,178,122,0)}100%{box-shadow:0 0 0 0 rgba(31,178,122,0)}}
+.beat{animation:beat 2.2s ease-out infinite}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;padding:0 14px 11px}
+td{padding:13px 14px;border-top:1px solid var(--line);font-size:13px;vertical-align:middle}
+tr:hover td{background:#FAFBFA}
+.mono{font-family:var(--mono);font-size:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.chip.ok{background:#E4F3EC;color:var(--emerald)}
+.chip.retry{background:#FBEFDC;color:#A9741A}
+.chip.off{background:#F1E7E8;color:var(--red)}
+.chip .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+.prodtag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.02em}
+.pAST{background:#E7EEF7;color:#2C5C93} .pGEX{background:#EDE9F7;color:#5842A8}
+.pVIA{background:#E4F3EC;color:var(--emerald)}
+.cardno{font-family:var(--mono);font-size:12.5px;color:var(--ink)}
+.brandmk{font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.04em}
+.co-wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:20px;align-items:start}
+.co-form label{display:block;font-size:12px;font-weight:600;color:var(--ink);margin:0 0 6px}
+.co-form .fld{margin-bottom:14px}
+.co-form input,.co-form select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:var(--body);background:var(--card);color:var(--ink);outline:none;transition:border .15s}
+.co-form input:focus,.co-form select:focus{border-color:var(--emerald)}
+.co-form input.mono{font-family:var(--mono)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pay-btn{width:100%;padding:13px;background:var(--emerald);color:#fff;border:none;border-radius:11px;font-size:14.5px;font-weight:700;margin-top:4px;transition:background .15s;font-family:var(--display)}
+.pay-btn:hover{background:#0E6E4F} .pay-btn:disabled{opacity:.6;cursor:default}
+.consent{font-size:11px;color:var(--muted);line-height:1.5;margin:10px 2px 0;display:flex;gap:8px}
+.consent input{width:15px;height:15px;margin-top:1px;flex-shrink:0;accent-color:var(--emerald)}
+.side{background:var(--ink);color:#DCE7E6;border-radius:16px;padding:22px;position:sticky;top:0}
+.side h3{font-family:var(--display);color:#fff;font-size:15px;margin:0 0 3px}
+.side .muted{font-size:12px;color:#9FB6B4;margin-bottom:18px}
+.line-item{display:flex;justify-content:space-between;font-size:13px;padding:9px 0;border-bottom:1px solid var(--line-ink)}
+.line-item.total{border-bottom:none;padding-top:14px;font-weight:700;font-size:15px;color:#fff}
+.line-item .mono{color:#DCE7E6}
+.fee-note{font-size:11px;color:#8FA9A7;margin-top:6px;line-height:1.5}
+.token-box{background:rgba(31,178,122,.1);border:1px solid rgba(31,178,122,.3);border-radius:12px;padding:16px;margin-top:18px}
+.token-box .lbl{font-size:11px;color:var(--emerald-br);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.token-box .val{font-family:var(--mono);font-size:13px;color:#fff;margin-top:7px;word-break:break-all}
+.token-box .meta{font-size:11px;color:#9FB6B4;margin-top:10px;line-height:1.55}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.badge-mit{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.06);border:1px solid var(--line-ink);border-radius:8px;padding:6px 10px;font-size:11px;color:#B7CCCA;margin-top:16px}
+@media (max-width:860px){
+  .mok{flex-direction:column}
+  .sb{width:100%;flex-direction:row;overflow-x:auto;padding:12px;gap:6px;align-items:center}
+  .brand{border:none;padding:0 12px 0 4px;margin:0;flex-shrink:0}
+  .sb-foot{display:none}
+  .navi{width:auto;white-space:nowrap;padding:9px 12px}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .co-wrap{grid-template-columns:1fr}
+  .side{position:static}
+}
+@media (prefers-reduced-motion:reduce){.beat{animation:none}.spin{animation:none}}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+const PROCESSORS = {
+  culqi:   { name: "Culqi",   pct: 3.44, fixed: 0.75, igv: true,  note: "Sin costo fijo mensual · token de larga duración nativo" },
+  izipay:  { name: "Izipay",  pct: 3.44, fixed: 0.00, igv: true,  note: "Abono inmediato con Interbank · tokenización remota" },
+  niubiz:  { name: "Niubiz",  pct: 3.99, fixed: 0.60, igv: true,  note: "Recurrente por afiliación de tarjeta · Amex/Diners" },
+  openpay: { name: "Openpay", pct: null, fixed: 0.00, igv: true,  note: "Comisión no publicada · S/0 afiliación (BBVA)" },
+};
+const PRODUCTS = {
+  AST:    { label: "AST · Asistencia en carretera", price: 12.9, tag: "pAST" },
+  GEX:    { label: "GEX · Garantía extendida",       price: 9.9,  tag: "pGEX" },
+  Viajes: { label: "Viajes · Asistencia en viajes",  price: 19.9, tag: "pVIA" },
+};
+const money = (n) => "S/ " + n.toLocaleString("es-PE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const feeFor = (proc, amt) => {
+  const p = PROCESSORS[proc];
+  if (p.pct == null) return null;
+  const base = amt * (p.pct / 100) + p.fixed;
+  return p.igv ? base * 1.18 : base;
+};
+const INITIAL_SUBS = [
+  { id: 1, cliente: "María Quispe R.",   dni: "44821903", prod: "AST",    card: "•••• 4291", brand: "Visa",       token: "tkn_live_9fJ2xPqL", next: "01 Feb", estado: "ok" },
+  { id: 2, cliente: "Carlos Béjar M.",   dni: "10293845", prod: "GEX",    card: "•••• 7710", brand: "Mastercard", token: "tkn_live_3kWm8RtD", next: "05 Feb", estado: "ok" },
+  { id: 3, cliente: "Lucía Fernández T.",dni: "72910384", prod: "Viajes", card: "•••• 0088", brand: "Visa",       token: "tkn_live_Qp1vNa62", next: "08 Feb", estado: "retry" },
+  { id: 4, cliente: "Jorge Ramos V.",    dni: "09182736", prod: "AST",    card: "•••• 5532", brand: "Amex",       token: "tkn_live_Lz7Yfs4m", next: "12 Feb", estado: "ok" },
+  { id: 5, cliente: "Ana Torres L.",     dni: "48210394", prod: "GEX",    card: "•••• 2201", brand: "Visa",       token: "tkn_live_Vd0ScZ8v", next: "—",      estado: "off" },
+];
+const INITIAL_LEDGER = [
+  { hora: "hoy 09:41", cliente: "María Quispe R.",    prod: "AST",    monto: 12.9, canal: "MIT · recurrente", estado: "ok" },
+  { hora: "hoy 08:12", cliente: "Carlos Béjar M.",    prod: "GEX",    monto: 9.9,  canal: "MIT · recurrente", estado: "ok" },
+  { hora: "ayer 22:03",cliente: "Lucía Fernández T.", prod: "Viajes", monto: 19.9, canal: "MIT · reintento", estado: "retry" },
+  { hora: "ayer 18:47",cliente: "Jorge Ramos V.",     prod: "AST",    monto: 12.9, canal: "MIT · recurrente", estado: "ok" },
+];
+const ESTADO = { ok: { cls: "ok", txt: "Cobrada" }, retry: { cls: "retry", txt: "Reintentando" }, off: { cls: "off", txt: "Cancelada" } };
+
+function App() {
+  const [tab, setTab] = useState("checkout");
+  const [proc, setProc] = useState("culqi");
+  const [subs, setSubs] = useState(INITIAL_SUBS);
+  const [ledger, setLedger] = useState(INITIAL_LEDGER);
+  return (
+    <div className="mok">
+      <aside className="sb">
+        <div className="brand"><b>MOK</b><span>· Cobros</span></div>
+        {[["checkout","Nuevo cobro"],["suscripciones","Suscripciones"],["resumen","Resumen"]].map(([k,l])=>(
+          <button key={k} className={"navi"+(tab===k?" on":"")} onClick={()=>setTab(k)}><span className="dot"/>{l}</button>
+        ))}
+        <div className="sb-foot">Procesador activo<br/><b style={{color:"#DCE7E6"}}>{PROCESSORS[proc].name}</b><br/>Mockup · datos de demostración</div>
+      </aside>
+      <div className="main">
+        <div className="top">
+          <div>
+            <h1>{tab==="resumen"?"Resumen de cobros":tab==="suscripciones"?"Suscripciones activas":"Registrar cobro recurrente"}</h1>
+            <div className="sub">Cobros recurrentes de seguros y asistencias · cartera MOK</div>
+          </div>
+          <div className="proc">
+            <span className="proc-lbl">Procesador</span>
+            <div className="proc-btns">
+              {Object.keys(PROCESSORS).map((k)=>(<button key={k} className={proc===k?"on":""} onClick={()=>setProc(k)}>{PROCESSORS[k].name}</button>))}
+            </div>
+          </div>
+        </div>
+        <div className="body">
+          {tab==="checkout" && <Checkout proc={proc} onActivate={(sub,charge)=>{setSubs((s)=>[sub,...s]);setLedger((l)=>[charge,...l]);setTab("suscripciones");}}/>}
+          {tab==="suscripciones" && <Suscripciones subs={subs} proc={proc}/>}
+          {tab==="resumen" && <Resumen proc={proc} ledger={ledger} subs={subs}/>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Resumen({ proc, ledger, subs }) {
+  const activos = subs.filter((s)=>s.estado!=="off").length;
+  const mrr = subs.filter((s)=>s.estado!=="off").reduce((a,s)=>a+PRODUCTS[s.prod].price,0);
+  const ticks = ["Sep","Oct","Nov","Dic","Ene","Feb","Mar"];
+  const firedThrough = 4;
+  return (
+    <React.Fragment>
+      <div className="stat-grid">
+        <div className="stat"><div className="k">Ingreso recurrente / mes</div><div className="v">{money(mrr)}</div><div className="d up">▲ 8.4% vs. mes anterior</div></div>
+        <div className="stat"><div className="k">Suscripciones activas</div><div className="v">{activos}<small> / {subs.length}</small></div><div className="d up">▲ 2 nuevas esta semana</div></div>
+        <div className="stat"><div className="k">Tasa de aprobación</div><div className="v">94.2<small>%</small></div><div className="d down">▼ 0.6% · 3 reintentos activos</div></div>
+        <div className="stat"><div className="k">Comisión efectiva · {PROCESSORS[proc].name}</div><div className="v">{PROCESSORS[proc].pct==null?"n/d":PROCESSORS[proc].pct+"%"}{PROCESSORS[proc].pct!=null&&<small> +IGV</small>}</div><div className="d" style={{color:"var(--muted)"}}>{PROCESSORS[proc].fixed?"+ "+money(PROCESSORS[proc].fixed)+" fijo":"sin cargo fijo"}</div></div>
+      </div>
+      <div className="panel">
+        <div className="panel-h"><h2>Riel de cadencia · latido del cobro recurrente</h2><span className="hint">token card-on-file → cargo MIT mensual</span></div>
+        <div className="rail">
+          <div className="rail-track">
+            {ticks.map((t,i)=>{const left=(i/(ticks.length-1))*100;const fired=i<=firedThrough;return (<React.Fragment key={t}><div className={"tick"+(fired?" fired":"")} style={{left:left+"%"}}/><div className="tick-lbl" style={{left:left+"%"}}>{t}</div></React.Fragment>);})}
+            <div className="pulse beat" style={{left:(firedThrough/(ticks.length-1))*100+"%"}}/>
+          </div>
+          <div className="rail-cap"><span>Alta de suscripción · <b>tokenización CIT</b></span><span>Próximo cargo automático · <b>01 Feb</b></span></div>
+        </div>
+      </div>
+      <div className="panel">
+        <div className="panel-h"><h2>Cobros recientes</h2><span className="hint">últimas transacciones procesadas</span></div>
+        <table>
+          <thead><tr><th>Hora</th><th>Cliente</th><th>Producto</th><th>Canal</th><th style={{textAlign:"right"}}>Monto</th><th>Estado</th></tr></thead>
+          <tbody>
+            {ledger.map((r,i)=>(<tr key={i}><td className="mono" style={{color:"var(--muted)"}}>{r.hora}</td><td style={{fontWeight:600}}>{r.cliente}</td><td><span className={"prodtag "+PRODUCTS[r.prod].tag}>{r.prod}</span></td><td className="mono" style={{color:"var(--muted)"}}>{r.canal}</td><td className="mono" style={{textAlign:"right",fontWeight:600}}>{money(r.monto)}</td><td><span className={"chip "+ESTADO[r.estado].cls}><span className="d"/>{ESTADO[r.estado].txt}</span></td></tr>))}
+          </tbody>
+        </table>
+      </div>
+    </React.Fragment>
+  );
+}
+
+function Suscripciones({ subs, proc }) {
+  return (
+    <div className="panel">
+      <div className="panel-h"><h2>Cartera de suscripciones</h2><span className="hint">token reutilizable por cliente · procesa vía {PROCESSORS[proc].name}</span></div>
+      <table>
+        <thead><tr><th>Cliente</th><th>Producto</th><th>Instrumento</th><th>Token card-on-file</th><th>Próx. cargo</th><th style={{textAlign:"right"}}>Mensual</th><th>Estado</th></tr></thead>
+        <tbody>
+          {subs.map((s)=>(<tr key={s.id}><td><div style={{fontWeight:600}}>{s.cliente}</div><div className="mono" style={{color:"var(--muted)",fontSize:11}}>DNI {s.dni}</div></td><td><span className={"prodtag "+PRODUCTS[s.prod].tag}>{s.prod}</span></td><td><span className="cardno">{s.card}</span>&nbsp;&nbsp;<span className="brandmk">{s.brand}</span></td><td className="mono" style={{color:"var(--emerald)"}}>{s.token}</td><td className="mono" style={{color:"var(--muted)"}}>{s.next}</td><td className="mono" style={{textAlign:"right",fontWeight:600}}>{money(PRODUCTS[s.prod].price)}</td><td><span className={"chip "+ESTADO[s.estado].cls}><span className="d"/>{ESTADO[s.estado].txt}</span></td></tr>))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function Checkout({ proc, onActivate }) {
+  const [nombre,setNombre]=useState(""); const [dni,setDni]=useState(""); const [card,setCard]=useState("");
+  const [exp,setExp]=useState(""); const [cvv,setCvv]=useState(""); const [prod,setProd]=useState("AST");
+  const [consent,setConsent]=useState(false); const [state,setState]=useState("idle"); const [token,setToken]=useState(null);
+  const amount = PRODUCTS[prod].price; const fee = feeFor(proc,amount); const neto = fee==null?null:amount-fee;
+  const fmtCard=(v)=>v.replace(/\D/g,"").slice(0,16).replace(/(.{4})/g,"$1 ").trim();
+  const valid = nombre && dni.length>=8 && card.replace(/\s/g,"").length>=15 && exp.length===5 && cvv.length>=3 && consent;
+  const activar=()=>{
+    setState("loading");
+    setTimeout(()=>{
+      const tok="tkn_live_"+Math.random().toString(36).slice(2,10); setToken(tok); setState("done");
+      const last4=card.replace(/\s/g,"").slice(-4);
+      const sub={id:Date.now(),cliente:nombre,dni,prod,card:"•••• "+last4,brand:"Visa",token:tok,next:"01 Feb",estado:"ok"};
+      const charge={hora:"hoy · ahora",cliente:nombre,prod,monto:amount,canal:"CIT · alta",estado:"ok"};
+      setTimeout(()=>onActivate(sub,charge),1400);
+    },1300);
+  };
+  return (
+    <div className="co-wrap">
+      <div className="panel co-form" style={{margin:0}}>
+        <div className="panel-h"><h2>Datos del cliente y tarjeta</h2></div>
+        <div className="fld"><label>Producto a suscribir</label><select value={prod} onChange={(e)=>setProd(e.target.value)}>{Object.entries(PRODUCTS).map(([k,p])=><option key={k} value={k}>{p.label} — {money(p.price)}/mes</option>)}</select></div>
+        <div className="row2"><div className="fld"><label>Nombre completo</label><input value={nombre} onChange={(e)=>setNombre(e.target.value)} placeholder="Nombre y apellidos"/></div><div className="fld"><label>DNI</label><input className="mono" value={dni} onChange={(e)=>setDni(e.target.value.replace(/\D/g,"").slice(0,8))} placeholder="00000000"/></div></div>
+        <div className="fld"><label>Número de tarjeta</label><input className="mono" value={card} onChange={(e)=>setCard(fmtCard(e.target.value))} placeholder="4111 1111 1111 1111"/></div>
+        <div className="row2"><div className="fld"><label>Vencimiento</label><input className="mono" value={exp} onChange={(e)=>{let v=e.target.value.replace(/\D/g,"").slice(0,4);if(v.length>2)v=v.slice(0,2)+"/"+v.slice(2);setExp(v);}} placeholder="MM/AA"/></div><div className="fld"><label>CVV</label><input className="mono" value={cvv} onChange={(e)=>setCvv(e.target.value.replace(/\D/g,"").slice(0,4))} placeholder="•••"/></div></div>
+        <label className="consent"><input type="checkbox" checked={consent} onChange={(e)=>setConsent(e.target.checked)}/><span>Autorizo a MOK a guardar esta tarjeta como medio de pago y a generar cargos recurrentes mensuales (MIT) mientras la suscripción esté activa. Puedo cancelarla cuando quiera.</span></label>
+        <button className="pay-btn" disabled={!valid||state!=="idle"} onClick={activar}>{state==="loading"?<React.Fragment><span className="spin"/> &nbsp;Tokenizando…</React.Fragment>:state==="done"?"✓ Cobro activado":"Registrar tarjeta y activar cobro"}</button>
+      </div>
+      <div className="side">
+        <h3>Resumen del cobro</h3>
+        <div className="muted">Procesador · {PROCESSORS[proc].name}</div>
+        <div className="line-item"><span>{PRODUCTS[prod].label.split(" · ")[0]} — mensual</span><span className="mono">{money(amount)}</span></div>
+        <div className="line-item"><span>Comisión estimada {PROCESSORS[proc].pct!=null?`(${PROCESSORS[proc].pct}% +IGV)`:""}</span><span className="mono">{fee==null?"n/d":"−"+money(fee)}</span></div>
+        <div className="line-item total"><span>Neto a MOK / cargo</span><span className="mono">{neto==null?"consultar":money(neto)}</span></div>
+        <div className="fee-note">{PROCESSORS[proc].note}</div>
+        {state==="done"&&token?(<div className="token-box"><div className="lbl">✓ Token card-on-file generado</div><div className="val">{token}</div><div className="meta">Instrumento reutilizable guardado en la bóveda del procesador. Los próximos cargos mensuales se disparan como <b style={{color:"#fff"}}>MIT</b> sin re-ingresar la tarjeta. Redirigiendo a suscripciones…</div></div>):(<div className="badge-mit">🔒 PCI-DSS · la tarjeta se tokeniza en el procesador, no toca los servidores de MOK</div>)}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
